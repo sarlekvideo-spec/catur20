@@ -1,6 +1,15 @@
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const BISHOP = `<svg class="bishop" viewBox="0 0 45 45" aria-label="Gajah">
+  <circle cx="22.5" cy="7" r="3.5"/>
+  <path d="M22.5 10C16 15 13 20 13 25c0 4 2.5 7 5 8h9c2.5-1 5-4 5-8 0-5-3-10-9.500-15z"/>
+  <path d="M15 33h15v4H15z"/>
+  <path d="M10 37h25v5H10z"/>
+</svg>`;
+
+// Ikon gajah pada pilihan promosi
+document.querySelector('#promo button[value="b"]').innerHTML = BISHOP + ' Gajah';
 
 let cfg, user, worker, state, sel, last, moves, used, turnStart, over, keys, gameLevel;
 
@@ -78,7 +87,8 @@ function render() {
     if (((i >> 3) + i) % 2) el.classList.add('dark');
     if (p) {
       el.classList.add(isW(p) ? 'w' : 'b');
-      el.textContent = GLYPH[p.toLowerCase()] + '\uFE0E';
+      if (p.toLowerCase() === 'b') el.innerHTML = BISHOP;
+      else el.textContent = GLYPH[p.toLowerCase()] + '\uFE0E';
     }
     if (last && (i === last.f || i === last.t)) el.classList.add('last');
     if (i === sel) el.classList.add('sel');
