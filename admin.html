@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Catur</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Reset Skor</h1>
+  <input id="pass" type="password" placeholder="Password admin">
+  <button id="reset">Reset semua skor</button>
+  <p id="msg"></p>
+
+  <script src="supabase.js"></script>
+  <script src="config.js"></script>
+  <script>
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const $ = id => document.getElementById(id);
+    $('reset').onclick = async () => {
+      if (!$('pass').value) return;
+      // Klik kedua diperlukan sebagai konfirmasi
+      if ($('reset').dataset.yakin !== '1') {
+        $('reset').dataset.yakin = '1';
+        $('reset').textContent = 'Klik sekali lagi untuk konfirmasi';
+        return;
+      }
+      const { data, error } = await db.rpc('reset_scores', { p_pass: $('pass').value });
+      $('msg').textContent = error ? error.message : `Berhasil, ${data} pemain direset.`;
+      $('pass').value = '';
+      $('reset').dataset.yakin = '';
+      $('reset').textContent = 'Reset semua skor';
+    };
+  </script>
+</body>
+</html>
