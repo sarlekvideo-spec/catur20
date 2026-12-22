@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catur Karier 20 Level</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="visits">Kunjungan: -</div>
+  <h1>Catur Karier</h1>
+
+  <form id="auth">
+    <input id="name" placeholder="Nama" minlength="3" maxlength="20" required autocomplete="off">
+    <input id="pass" type="password" placeholder="Password (min. 6)" minlength="6" required>
+    <button name="act" value="login">Masuk</button>
+    <button name="act" value="register">Daftar</button>
+    <p id="authMsg"></p>
+  </form>
+
+  <main>
+    <section id="game" hidden>
+      <div class="bar">
+        <b id="who"></b>
+        <label>Level <select id="level"></select></label>
+        <label>Gaya <select id="style"></select></label>
+        <button id="new">Main baru</button>
+        <button id="logout">Keluar</button>
+      </div>
+      <div class="bar"><span id="status"></span><span id="timer"></span></div>
+      <div id="board"></div>
+    </section>
+    <aside>
+      <h2>Top 20 Rekor</h2>
+      <ol id="top"></ol>
+    </aside>
+  </main>
+
+  <dialog id="promo">
+    <p>Promosi menjadi:</p>
+    <form method="dialog">
+      <button value="q">♛ Menteri</button>
+      <button value="r">♜ Benteng</button>
+      <button value="b">♝ Gajah</button>
+      <button value="n">♞ Kuda</button>
+    </form>
+  </dialog>
+
+  <script src="supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

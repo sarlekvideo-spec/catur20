@@ -1,0 +1,184 @@
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+
+let cfg, user, worker, state, sel, last, moves, used, turnStart, over, keys, gameLevel;
+
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+const fmt = ms => {
+  const s = Math.floor(ms / 1000);
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
+async function loadTop() {
+  const rows = await rpc('leaderboard');
+  $('top').replaceChildren(...rows.map(x => {
+    const li = document.createElement('li');
+    li.textContent = `${x.name}: Lv ${x.level}, ${x.moves} langkah, ${fmt(x.ms)}`;
+    return li;
+  }));
+}
+
+function fillLevels(selected) {
+  $('level').replaceChildren(...cfg.levels.map((_, i) => {
+    const n = i + 1, locked = n > user.unlocked;
+    const o = new Option(locked ? `${n} 🔒` : n, n);
+    o.disabled = locked;
+    return o;
+  }));
+  $('level').value = selected;
+}
+
+$('auth').onsubmit = async e => {
+  e.preventDefault();
+  const act = e.submitter.value;
+  const args = { p_name: $('name').value, p_pass: $('pass').value };
+  try {
+    if (act === 'register') await rpc('register', args);
+    user = await rpc('login', args);
+    $('authMsg').textContent = '';
+    $('auth').reset();
+    $('auth').hidden = true;
+    $('game').hidden = false;
+    $('who').textContent = user.name;
+    fillLevels(user.unlocked);
+    start();
+  } catch (err) {
+    $('authMsg').textContent = err.message;
+  }
+};
+
+$('logout').onclick = () => location.reload();
+$('new').onclick = $('level').onchange = $('style').onchange = () => start();
+function start() {
+  if (worker) worker.terminate();
+  worker = new Worker('bot.js');
+  worker.onmessage = e => play(e.data);
+  state = newState();
+  gameLevel = Number($('level').value);
+  sel = last = null;
+  moves = used = 0;
+  over = false;
+  keys = { [posKey(state)]: 1 };
+  turnStart = performance.now();
+  $('status').textContent = 'Giliran Anda';
+  render();
+}
+
+function render() {
+  const targets = sel === null ? [] : legal(state).filter(m => m.f === sel).map(m => m.t);
+  $('board').replaceChildren(...state.b.map((p, i) => {
+    const el = document.createElement('button');
+    el.className = 'sq';
+    if (((i >> 3) + i) % 2) el.classList.add('dark');
+    if (p) {
+      el.classList.add(isW(p) ? 'w' : 'b');
+      el.textContent = GLYPH[p.toLowerCase()] + '\uFE0E';
+    }
+    if (last && (i === last.f || i === last.t)) el.classList.add('last');
+    if (i === sel) el.classList.add('sel');
+    if (targets.includes(i)) el.classList.add('hint');
+    el.onclick = () => click(i);
+    return el;
+  }));
+}
+
+async function click(i) {
+  if (over || !state.w) return;
+  const options = legal(state).filter(m => m.f === sel && m.t === i);
+  if (!options.length) {
+    sel = isW(state.b[i]) ? i : null;
+    return render();
+  }
+  let move = options[0];
+  if (move.p) {
+    const game = state;
+    const piece = await askPromotion();
+    if (!piece || game !== state) return;
+    move = options.find(m => m.p === piece);
+  }
+  used += performance.now() - turnStart;
+  moves++;
+  play(move);
+}
+
+function askPromotion() {
+  return new Promise(resolve => {
+    const d = $('promo');
+    d.returnValue = '';
+    d.onclose = () => resolve(d.returnValue);
+    d.showModal();
+  });
+}
+
+function play(m) {
+  state = make(state, m);
+  last = m;
+  sel = null;
+  const key = posKey(state);
+  keys[key] = (keys[key] || 0) + 1;
+  render();
+
+  const check = inCheck(state, state.w);
+  if (!legal(state).length) {
+    if (!check) return finish('Remis (stalemate)');
+    if (state.w) return finish('Skakmat! Bot menang');
+    finish('Skakmat! Anda menang 🎉');
+    return saveWin();
+  }
+  const rest = state.b.filter(p => p && p.toLowerCase() !== 'k');
+  if (!rest.length || (rest.length === 1 && 'nb'.includes(rest[0].toLowerCase())))
+    return finish('Remis (bidak tidak cukup)');
+  if (state.half >= 100) return finish('Remis (aturan 50 langkah)');
+  if (keys[key] >= 3) return finish('Remis (posisi terulang 3 kali)');
+
+  if (state.w) {
+    turnStart = performance.now();
+    $('status').textContent = check ? 'Skak! Giliran Anda' : 'Giliran Anda';
+  } else {
+    $('status').textContent = 'Bot berpikir...';
+    worker.postMessage({
+      state, level: cfg.levels[gameLevel - 1],
+      style: cfg.styles[$('style').value], seen: Object.keys(keys)
+    });
+  }
+}
+
+function finish(text) {
+  over = true;
+  $('status').textContent = text;
+}
+
+async function saveWin() {
+  const data = { p_token: user.token, p_level: gameLevel, p_moves: moves, p_ms: Math.round(used) };
+  try {
+    user.unlocked = await rpc('submit_win', data);
+    fillLevels(gameLevel);
+    await loadTop();
+    if (gameLevel < 20) $('status').textContent += ` Level ${gameLevel + 1} terbuka.`;
+  } catch (err) {
+    $('status').textContent = 'Gagal menyimpan: ' + err.message;
+  }
+}
+
+setInterval(() => {
+  if (!state) return;
+  const now = !over && state.w ? performance.now() - turnStart : 0;
+  $('timer').textContent = `⏱ ${fmt(used + now)} | Langkah: ${moves}`;
+}, 250);
+
+(async () => {
+  try {
+    cfg = await (await fetch('levels.json')).json();
+    $('style').replaceChildren(...Object.keys(cfg.styles).map(n => new Option(n, n)));
+    $('visits').textContent = 'Kunjungan: ' + await rpc('visit');
+    await loadTop();
+  } catch (err) {
+    $('authMsg').textContent = 'Gagal memuat: ' + err.message;
+  }
+})();
