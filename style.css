@@ -19,3 +19,7 @@ main { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
 aside { width: 320px; max-width: 92vw; text-align: left; }
 #top { padding-left: 28px; line-height: 1.7; font-size: 14px; }
 dialog { border-radius: 8px; text-align: center; }
+.bishop { width: 1em; height: 1em; fill: currentColor; vertical-align: middle; }
+.sq .bishop { display: block; margin: auto; stroke-width: 1.5; }
+.sq.w .bishop { stroke: #000; }
+.sq.b .bishop { stroke: #fff; }
