@@ -96,6 +96,8 @@ function render() {
     if (last && (i === last.f || i === last.t)) el.classList.add('last');
     if (i === sel) el.classList.add('sel');
     if (targets.includes(i)) el.classList.add('hint');
+        if (i % 8 === 0) el.dataset.rank = 8 - (i >> 3);
+    if (i >= 56) el.dataset.file = 'abcdefgh'[i & 7];
     el.onclick = () => click(i);
     return el;
   }));
