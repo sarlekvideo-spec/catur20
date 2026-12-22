@@ -23,3 +23,16 @@ dialog { border-radius: 8px; text-align: center; }
 .sq .bishop { display: block; margin: auto; stroke-width: 1.5; }
 .sq.w .bishop { stroke: #000; }
 .sq.b .bishop { stroke: #fff; }
+#lastMove { font-size: 18px; font-weight: bold; min-height: 1.3em; margin: 10px 0; }
+.taken { min-height: 32px; }
+.pc { font-size: 24px; margin: 0 1px; }
+.pc.w { color: #ffd21f; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.pc.b { color: #0b0b0b; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+.pc .bishop { stroke-width: 1.5; }
+.pc.w .bishop { stroke: #000; }
+.pc.b .bishop { stroke: #fff; }
+#moves { max-width: 560px; max-height: 160px; overflow-y: auto; margin: auto; text-align: left; font-size: 14px; line-height: 1.6; }
+.sq { position: relative; }
+.sq[data-rank]::before, .sq[data-file]::after { position: absolute; font: bold 10px sans-serif; color: #222; text-shadow: none; }
+.sq[data-rank]::before { content: attr(data-rank); top: 2px; left: 3px; }
+.sq[data-file]::after { content: attr(data-file); bottom: 2px; right: 3px; }
