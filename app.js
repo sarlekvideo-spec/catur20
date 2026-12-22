@@ -130,7 +130,9 @@ function askPromotion() {
 }
 
 function play(m) {
+    const before = state;
   state = make(state, m);
+  record(before, m);
   last = m;
   sel = null;
   const key = posKey(state);
