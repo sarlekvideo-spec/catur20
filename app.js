@@ -199,3 +199,47 @@ setInterval(() => {
     $('authMsg').textContent = 'Gagal memuat: ' + err.message;
   }
 })();
+const NAMES = { k: 'Raja', q: 'Menteri', r: 'Benteng', b: 'Gajah', n: 'Kuda', p: 'Pion' };
+let notes = [], taken = { w: [], b: [] };
+const square = i => 'abcdefgh'[i & 7] + (8 - (i >> 3));
+
+function record(before, m) {
+  const piece = before.b[m.f];
+  const victim = m.flag === 'ep' ? (before.w ? 'p' : 'P') : before.b[m.t];
+  let text;
+  if (m.flag === 'castle') {
+    text = m.t > m.f ? 'Rokade pendek' : 'Rokade panjang';
+  } else {
+    text = `${NAMES[piece.toLowerCase()]} ${square(m.f)}${victim ? '×' : '-'}${square(m.t)}`;
+    if (victim) text += ` (makan ${NAMES[victim.toLowerCase()]}${m.flag === 'ep' ? ', en passant' : ''})`;
+    if (m.p) text += `, jadi ${NAMES[m.p]}`;
+  }
+  if (inCheck(state, state.w)) text += legal(state).length ? ' +' : ' #';
+  if (victim) taken[before.w ? 'w' : 'b'].push(victim);
+  notes.push(text);
+  showInfo();
+}
+
+function showInfo() {
+  const n = notes.length;
+  $('lastMove').textContent = n ? `${n % 2 ? 'Anda' : 'Bot'}: ${notes[n - 1]}` : '';
+
+  const rows = [];
+  for (let i = 0; i < n; i += 2) {
+    const li = document.createElement('li');
+    li.textContent = `${notes[i]}  |  ${notes[i + 1] || '...'}`;
+    rows.push(li);
+  }
+  $('moves').replaceChildren(...rows);
+  $('moves').scrollTop = $('moves').scrollHeight;
+
+  for (const [side, id] of [['w', 'takenW'], ['b', 'takenB']]) {
+    $(id).replaceChildren(...taken[side].map(p => {
+      const el = document.createElement('span');
+      el.className = 'pc ' + (isW(p) ? 'w' : 'b');
+      if (p.toLowerCase() === 'b') el.innerHTML = BISHOP;
+      else el.textContent = GLYPH[p.toLowerCase()] + '\uFE0E';
+      return el;
+    }));
+  }
+}
