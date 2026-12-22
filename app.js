@@ -76,6 +76,9 @@ function start() {
   keys = { [posKey(state)]: 1 };
   turnStart = performance.now();
   $('status').textContent = 'Giliran Anda';
+    notes = [];
+  taken = { w: [], b: [] };
+  showInfo();
   render();
 }
 
