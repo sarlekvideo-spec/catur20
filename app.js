@@ -204,17 +204,27 @@ let notes = [], taken = { w: [], b: [] };
 const square = i => 'abcdefgh'[i & 7] + (8 - (i >> 3));
 
 function record(before, m) {
-  const piece = before.b[m.f];
+  const LETTER = { k: 'R', q: 'M', r: 'B', b: 'G', n: 'K', p: '' };
+  const letter = p => LETTER[p.toLowerCase()];
   const victim = m.flag === 'ep' ? (before.w ? 'p' : 'P') : before.b[m.t];
   let text;
+
   if (m.flag === 'castle') {
-    text = m.t > m.f ? 'Rokade pendek' : 'Rokade panjang';
+    text = m.t > m.f ? '0-0' : '0-0-0';
   } else {
-    text = `${NAMES[piece.toLowerCase()]} ${square(m.f)}${victim ? '×' : '-'}${square(m.t)}`;
-    if (victim) text += ` (makan ${NAMES[victim.toLowerCase()]}${m.flag === 'ep' ? ', en passant' : ''})`;
-    if (m.p) text += `, jadi ${NAMES[m.p]}`;
+    text = letter(before.b[m.f]) + square(m.f)
+         + (victim ? 'x' + letter(victim) : '-') + square(m.t);
+    if (m.p) text += '=' + LETTER[m.p];
   }
-  if (inCheck(state, state.w)) text += legal(state).length ? ' +' : ' #';
+
+  if (inCheck(state, state.w)) {
+    const king = state.b.indexOf(state.w ? 'K' : 'k');
+    const checkers = new Set(pseudo({ ...state, w: !state.w })
+      .filter(x => x.t === king).map(x => x.f));
+    if (!legal(state).length) text += '#';
+    else text += checkers.size > 1 ? '++' : '+';
+  }
+
   if (victim) taken[before.w ? 'w' : 'b'].push(victim);
   notes.push(text);
   showInfo();
